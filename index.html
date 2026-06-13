@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>이산화탄소 vs 메테인 온실효과 비교 시뮬레이터</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for real-time graphing -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Custom styling for canvas and range inputs */
+        input[type="range"] {
+            accent-color: #4f46e5;
+        }
+        .glow-red {
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.6);
+        }
+        .glow-blue {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.6);
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-slate-800 border-b border-slate-700 py-4 px-6 shadow-md">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-red-500 text-white p-2 rounded-lg shadow-lg animate-pulse">
+                    <i class="fa-solid fa-temperature-high text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-bold tracking-tight text-white">
+                        분자 구조에 따른 온실효과 비교 시뮬레이터
+                    </h1>
+                    <p class="text-xs text-slate-400">Carbon Dioxide ($CO_2$) vs Methane ($CH_4$) Greenhouse Effect Comparison</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs bg-slate-700/50 px-3 py-1.5 rounded-full border border-slate-600">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                <span class="text-slate-300 font-medium">변인 통제 실험 모드 활성</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left Panel: Variables & Controls (4 Cols) -->
+        <section class="lg:col-span-4 flex flex-col gap-6">
+            
+            <!-- Experimental Variables Guide Card -->
+            <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-lg">
+                <h2 class="text-lg font-semibold mb-4 text-emerald-400 flex items-center gap-2">
+                    <i class="fa-solid fa-flask"></i> 실험 변인 설정 안내
+                </h2>
+                <div class="space-y-3 text-sm">
+                    <div class="p-3 bg-slate-900/60 rounded-xl border-l-4 border-indigo-500">
+                        <div class="font-semibold text-indigo-300">독립변인 (변경 조건)</div>
+                        <div class="text-slate-400 text-xs mt-1">기체의 종류: 선형 대칭 분자($CO_2$) vs 입체 정사면체 분자($CH_4$)</div>
+                    </div>
+                    <div class="p-3 bg-slate-900/60 rounded-xl border-l-4 border-rose-500">
+                        <div class="font-semibold text-rose-300">종속변인 (결과 관측)</div>
+                        <div class="text-slate-400 text-xs mt-1">적외선 흡수율, 온실효과 지수, 온도 변화량($\Delta T$)</div>
+                    </div>
+                    <div class="p-3 bg-slate-900/60 rounded-xl border-l-4 border-amber-500">
+                        <div class="font-semibold text-amber-300">통제변인 (일정 유지)</div>
+                        <div class="text-slate-400 text-xs mt-1">기체 농도, 기체 부피, 초기 온도/압력, 적외선 세기, 시간</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controller Settings -->
+            <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-lg flex-1 flex flex-col justify-between">
+                <div>
+                    <h2 class="text-lg font-semibold mb-4 text-white flex items-center gap-2">
+                        <i class="fa-solid fa-sliders"></i> 시뮬레이션 제어판
+                    </h2>
+
+                    <!-- 1. Independent Variable: Gas Selection -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-indigo-300 mb-2">
+                            [독립변인] 기체의 종류 선택
+                        </label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button id="btn-co2" onclick="selectGas('CO2')" class="py-3 px-4 rounded-xl border-2 border-indigo-500 bg-indigo-600/20 text-white font-medium flex flex-col items-center gap-1 transition-all hover:bg-indigo-600/30">
+                                <span class="text-lg font-bold">이산화탄소</span>
+                                <span class="text-xs text-indigo-200">CO₂ (선형 구조)</span>
+                            </button>
+                            <button id="btn-ch4" onclick="selectGas('CH4')" class="py-3 px-4 rounded-xl border-2 border-slate-700 bg-slate-800 text-slate-400 font-medium flex flex-col items-center gap-1 transition-all hover:bg-slate-700/50">
+                                <span class="text-lg font-bold">메테인</span>
+                                <span class="text-xs text-slate-400">CH₄ (정사면체 구조)</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-700/60 my-5"></div>
+
+                    <!-- 2. Controlled Variables: Controlled by Sliders (Kept identical for fair comparison) -->
+                    <div class="space-y-4">
+                        <h3 class="text-xs font-semibold tracking-wider text-amber-400 uppercase">
+                            [통제변인] 실시간 통제 변수 설정 (공통 적용)
+                        </h3>
+
+                        <!-- Gas Concentration -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-300">기체 농도 (공통)</span>
+                                <span class="text-amber-400 font-bold" id="val-concentration">50 %</span>
+                            </div>
+                            <input type="range" id="input-concentration" min="10" max="100" value="50" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+                        <!-- Gas Volume -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-300">기체 부피 (실험실 용적)</span>
+                                <span class="text-amber-400 font-bold" id="val-volume">2.0 L</span>
+                            </div>
+                            <input type="range" id="input-volume" min="1.0" max="5.0" step="0.5" value="2.0" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+                        <!-- Initial Pressure -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-300">내부 압력 (기압)</span>
+                                <span class="text-amber-400 font-bold" id="val-pressure">1.0 atm</span>
+                            </div>
+                            <input type="range" id="input-pressure" min="0.5" max="2.0" step="0.1" value="1.0" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+                        <!-- Infrared Light Intensity -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-300">적외선 조사 세기</span>
+                                <span class="text-amber-400 font-bold" id="val-ir">80 mW/cm²</span>
+                            </div>
+                            <input type="range" id="input-ir" min="20" max="150" value="80" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Simulation Action Buttons -->
+                <div class="mt-6 pt-4 border-t border-slate-700/60 flex gap-2">
+                    <button id="btn-play-pause" onclick="toggleSimulation()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/30 transition-all">
+                        <i class="fa-solid fa-play" id="icon-play"></i> <span id="text-play">실험 시작</span>
+                    </button>
+                    <button onclick="resetSimulation()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium py-3 px-4 rounded-xl transition-all" title="초기화">
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Right Panel: Visualizer & Graphs (8 Cols) -->
+        <section class="lg:col-span-8 flex flex-col gap-6">
+            
+            <!-- Top Row: Interactive 3D/2D Molecular & Infrared Visualizer -->
+            <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-lg flex flex-col">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
+                    <div>
+                        <h2 class="text-lg font-semibold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-atom text-indigo-400 animate-spin" style="animation-duration: 6s;"></i> 
+                            기체 분자 및 적외선 거동 시각화
+                        </h2>
+                        <p class="text-xs text-slate-400">적외선 광자(적색 구체)가 분자 구조와 충돌 시 진동 흡수가 일어납니다.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <span class="text-xs bg-slate-900 text-slate-300 py-1 px-2.5 rounded-lg border border-slate-700" id="current-gas-badge">
+                            현재 선택: CO₂
+                        </span>
+                        <span class="text-xs bg-red-950 text-red-400 py-1 px-2.5 rounded-lg border border-red-900 font-mono" id="sim-timer">
+                            시간: 0.0s
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Main Visualization Canvas Container -->
+                <div class="relative w-full bg-slate-950 rounded-xl overflow-hidden border border-slate-700 flex justify-center items-center" style="height: 340px;">
+                    <canvas id="canvas-visualizer" class="absolute inset-0 w-full h-full"></canvas>
+                    
+                    <!-- Realtime Indicator Overlay -->
+                    <div class="absolute top-3 left-3 bg-slate-900/90 backdrop-blur p-3 rounded-lg border border-slate-700 flex flex-col gap-1.5 text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-red-500 animate-ping"></span>
+                            <span class="text-slate-200">적외선 파동(지표 열에너지 방출)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                            <span class="text-slate-200">흡수된 에너지가 온도로 환산 중</span>
+                        </div>
+                    </div>
+
+                    <!-- Molecule Structure Card Panel inside Visualizer -->
+                    <div class="absolute bottom-3 right-3 bg-slate-900/90 backdrop-blur p-3 rounded-lg border border-slate-700 text-xs w-56">
+                        <div class="font-bold text-slate-200 mb-1" id="molecule-title">이산화탄소 (CO₂)</div>
+                        <div class="text-slate-400 mb-1.5" id="molecule-desc">선형 무극성 분자이나 비대칭 신축 및 굽힘 진동 시 쌍극자 모멘트 변화로 특정 파장의 적외선을 흡수함.</div>
+                        <div class="flex justify-between items-center bg-slate-950 p-1.5 rounded border border-slate-800">
+                            <span class="text-slate-400 text-[10px]">지구온난화지수(GWP):</span>
+                            <span class="font-bold text-indigo-400" id="molecule-gwp">1</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Row: Realtime Experimental Results (Graphs & Dashboard) -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+                
+                <!-- Dependent Variables Scoreboard (5 Cols) -->
+                <div class="md:col-span-5 bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-lg flex flex-col justify-between">
+                    <h2 class="text-base font-semibold mb-4 text-rose-400 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-line"></i> [종속변인] 측정 데이터 대시보드
+                    </h2>
+
+                    <div class="space-y-4">
+                        <!-- Absorption Rate Meter -->
+                        <div class="bg-slate-900/50 p-3.5 rounded-xl border border-slate-700/60">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <span class="text-xs text-slate-300 font-medium">실시간 적외선 흡수율</span>
+                                <span class="text-sm font-mono font-bold text-indigo-400" id="data-absorption">0 %</span>
+                            </div>
+                            <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+                                <div id="bar-absorption" class="bg-gradient-to-r from-indigo-500 to-indigo-400 h-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Greenhouse Energy Absorption Index -->
+                        <div class="bg-slate-900/50 p-3.5 rounded-xl border border-slate-700/60">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <span class="text-xs text-slate-300 font-medium">열에너지 흡수 누적량 (온실효과 지수)</span>
+                                <span class="text-sm font-mono font-bold text-amber-500" id="data-heat">0.00 J</span>
+                            </div>
+                            <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+                                <div id="bar-heat" class="bg-gradient-to-r from-amber-500 to-amber-400 h-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Temperature Variance -->
+                        <div class="bg-slate-900/50 p-3.5 rounded-xl border border-slate-700/60">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-xs text-slate-300 font-medium">실시간 내부 온도 변화량 ($\Delta T$)</span>
+                                <span class="text-lg font-mono font-bold text-rose-500" id="data-temp">0.00 ℃</span>
+                            </div>
+                            <div class="flex items-center gap-2 text-[11px] text-slate-400">
+                                <span>시작 온도: 15.00 ℃</span>
+                                <i class="fa-solid fa-arrow-right text-[9px]"></i>
+                                <span class="text-rose-400" id="current-abs-temp">현재 온도: 15.00 ℃</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 text-[11px] text-slate-500 text-center">
+                        * 메테인($CH_4$)은 분자 내 진동 모드가 더 다양하여 이산화탄소($CO_2$)보다 열 흡수 능력이 훨씬 강력합니다.
+                    </div>
+                </div>
+
+                <!-- Live Chart Window (7 Cols) -->
+                <div class="md:col-span-7 bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-lg flex flex-col">
+                    <div class="flex justify-between items-center mb-3">
+                        <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-chart-area text-rose-500"></i> 시간 경과에 따른 온도 변화 그래프
+                        </h2>
+                        <button onclick="clearGraph()" class="text-slate-400 hover:text-slate-200 text-xs flex items-center gap-1">
+                            <i class="fa-solid fa-trash-can"></i> 그래프 비우기
+                        </button>
+                    </div>
+                    <div class="flex-1 min-h-[220px] relative">
+                        <canvas id="chart-temp-history"></canvas>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer & Description Info -->
+    <footer class="bg-slate-850 border-t border-slate-800 mt-12 py-8 px-6 text-slate-400 text-sm">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div>
+                <h4 class="font-bold text-white mb-2">분자 구조적 차이와 지구온난화</h4>
+                <p class="text-xs leading-relaxed text-slate-400">
+                    <strong>이산화탄소($CO_2$)</strong>는 선형 대칭 구조를 가져 중심 탄소 기준으로 극성이 상쇄되지만, 대칭/비대칭 신축 및 굽힘 운동 중 일시적으로 대칭이 깨지며 쌍극자 모멘트의 변화를 유발하여 적외선 파장(약 15μm 부근)을 강력하게 흡수합니다. <br>
+                    <strong>메테인($CH_4$)</strong>은 정사면체 3D 입체 구조로 비대칭 신축 및 굽힘 등 대칭성이 깨지는 진동 자유도가 더 많기 때문에 단위 분자당 온실 효과를 일으키는 효율이 $CO_2$보다 약 25~28배 높습니다.
+                </p>
+            </div>
+            <div>
+                <h4 class="font-bold text-white mb-2">시뮬레이터 변인 확인</h4>
+                <ul class="text-xs space-y-2 text-slate-400">
+                    <li><strong class="text-indigo-400">독립변인:</strong> 기체의 종류 ($CO_2$, $CH_4$)를 변경하며 적외선 통과 시 에너지를 머금는 속도의 차이를 분석합니다.</li>
+                    <li><strong class="text-rose-400">종속변인:</strong> 적외선 충돌 흡수 빈도(흡수율), 에너지가 변환되어 방출되는 정도(온실효과 지수), 시간에 따른 온도 누적 상승 폭을 산출합니다.</li>
+                    <li><strong class="text-amber-400">통제변인:</strong> 농도, 기체 부피(도식화된 챔버 크기), 초기 압력 조건, 하단 지표에서 상승하는 적외선의 밀도(세기)를 동일하게 유지해 공평한 비교를 가능케 합니다.</li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="font-bold text-white mb-2">탐구 가이드</h4>
+                <p class="text-xs leading-relaxed text-slate-400">
+                    1. <strong>[통제변인 유지]</strong> 농도를 50%, 조사의 세기를 80mW로 고정한 후, <strong>이산화탄소(CO₂)</strong>를 선택하여 시뮬레이션을 재생하고 온도 상승을 기록해봅니다.<br>
+                    2. 초기화 버튼을 누른 뒤, 동일한 통제 조건에서 <strong>메테인(CH₄)</strong>으로 교체한 후 온도 변화율의 가파른 정도를 서로 대조 분석해 봅니다.
+                </p>
+            </div>
+        </div>
+        <div class="text-center mt-8 pt-4 border-t border-slate-800 text-xs text-slate-500">
+            © 2026 기후 에너지 분자 탐구 교실. All Rights Reserved.
+        </div>
+    </footer>
+
+    <!-- Script Block for Simulation Logic -->
+    <script>
+        // State variables
+        let isRunning = false;
+        let selectedGas = 'CO2'; // CO2 or CH4
+        let simTime = 0.0;
+        let temperature = 15.0; // Start at 15 deg C
+        let totalHeatAbsorbed = 0.0;
+        let animationFrameId = null;
+        let lastTimestamp = 0;
+
+        // Controlled variables configuration (read from DOM input sliders)
+        let config = {
+            concentration: 50, // %
+            volume: 2.0,       // L
+            pressure: 1.0,     // atm
+            irIntensity: 80    // mW/cm²
+        };
+
+        // UI references
+        const btnPlayPause = document.getElementById('btn-play-pause');
+        const iconPlay = document.getElementById('icon-play');
+        const textPlay = document.getElementById('text-play');
+        const currentGasBadge = document.getElementById('current-gas-badge');
+        const simTimer = document.getElementById('sim-timer');
+        const dataAbsorption = document.getElementById('data-absorption');
+        const barAbsorption = document.getElementById('bar-absorption');
+        const dataHeat = document.getElementById('data-heat');
+        const barHeat = document.getElementById('bar-heat');
+        const dataTemp = document.getElementById('data-temp');
+        const currentAbsTemp = document.getElementById('current-abs-temp');
+
+        const moleculeTitle = document.getElementById('molecule-title');
+        const moleculeDesc = document.getElementById('molecule-desc');
+        const moleculeGwp = document.getElementById('molecule-gwp');
+
+        // Gas-specific parameters for Greenhouse Simulation
+        // Methane has much higher relative heating potential (GWP) per molecule due to its 3D vibrational modes
+        const gasParams = {
+            'CO2': {
+                name: '이산화탄소 (CO₂)',
+                desc: '탄소 1개와 산소 2개가 결합한 대칭형 직선 구조입니다. 비대칭 신축(Asymmetric stretch)과 굽힘(Bending) 진동 운동을 통해 적외선을 흡수합니다.',
+                gwp: 1,
+                absorptivityFactor: 0.18, // base absorption rate modifier
+                heatingEfficiency: 0.05   // thermal transformation efficiency
+            },
+            'CH4': {
+                name: '메테인 (CH₄)',
+                desc: '탄소 1개와 수소 4개가 결합한 정사면체 3D 입체 구조입니다. 대칭성이 깨질 수 있는 진동 모드가 더 다양하여 이산화탄소에 비해 적외선 흡수 능력이 월등히 강력합니다.',
+                gwp: 28,
+                absorptivityFactor: 0.48, // Much higher absorption probability
+                heatingEfficiency: 0.15   // Much higher thermal conversion rate
+            }
+        };
+
+        // Canvas Setup
+        const canvas = document.getElementById('canvas-visualizer');
+        const ctx = canvas.getContext('2d');
+
+        // Resize Canvas dynamically
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Particle representations for Simulation Rendering
+        class Particle {
+            constructor(x, y, type) {
+                this.x = x;
+                this.y = y;
+                this.type = type; // 'CO2' or 'CH4'
+                this.baseX = x;
+                this.baseY = y;
+                this.vx = (Math.random() - 0.5) * 1.5;
+                this.vy = (Math.random() - 0.5) * 1.5;
+                this.angle = Math.random() * Math.PI * 2;
+                this.vibrationMagnitude = 0; // High vibration when energy absorbed
+                this.energyCooldown = 0;      // visual fade out
+            }
+
+            update(width, height, speedFactor) {
+                // Brown motion inside chamber boundaries
+                this.x += this.vx * speedFactor;
+                this.y += this.vy * speedFactor;
+
+                // Handle walls
+                if (this.x < 20 || this.x > width - 20) this.vx *= -1;
+                if (this.y < 20 || this.y > height - 20) this.vy *= -1;
+
+                // Clamp to window boundaries
+                this.x = Math.max(20, Math.min(width - 20, this.x));
+                this.y = Math.max(20, Math.min(height - 20, this.y));
+
+                // Cool down energy vibration
+                if (this.energyCooldown > 0) {
+                    this.energyCooldown -= 0.02 * speedFactor;
+                    if (this.energyCooldown < 0) this.energyCooldown = 0;
+                    this.vibrationMagnitude = this.energyCooldown * 6;
+                } else {
+                    this.vibrationMagnitude = 0.5; // low default vibration
+                }
+            }
+
+            absorbPhoton() {
+                this.energyCooldown = 1.0; // Trigger high excitation
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                // Vibration jitter
+                let jitterX = (Math.random() - 0.5) * this.vibrationMagnitude;
+                let jitterY = (Math.random() - 0.5) * this.vibrationMagnitude;
+                ctx.translate(jitterX, jitterY);
+
+                // Gas excited glow indicator
+                if (this.energyCooldown > 0) {
+                    let grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 24);
+                    grad.addColorStop(0, `rgba(239, 68, 68, ${this.energyCooldown * 0.7})`);
+                    grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 24, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                if (this.type === 'CO2') {
+                    // Draw linear carbon dioxide O = C = O
+                    ctx.strokeStyle = '#64748b';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(-18, 0);
+                    ctx.lineTo(18, 0);
+                    ctx.stroke();
+
+                    // Central Carbon Atom
+                    ctx.fillStyle = '#334155';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#475569';
+                    ctx.stroke();
+
+                    // Two oxygen atoms (ends)
+                    ctx.fillStyle = '#ef4444';
+                    ctx.beginPath();
+                    ctx.arc(-18, 0, 5.5, 0, Math.PI * 2);
+                    ctx.arc(18, 0, 5.5, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // Draw 3D tetrahedral Methane CH4 projected in 2D
+                    ctx.strokeStyle = '#94a3b8';
+                    ctx.lineWidth = 2.5;
+
+                    // 4 Bonds to Hydrogens
+                    const bondPositions = [
+                        [0, -14], // top
+                        [-12, 10], // bottom left
+                        [12, 10],  // bottom right
+                        [-4, -4]   // slightly back projection
+                    ];
+
+                    ctx.beginPath();
+                    for (let pos of bondPositions) {
+                        ctx.moveTo(0, 0);
+                        ctx.lineTo(pos[0], pos[1]);
+                    }
+                    ctx.stroke();
+
+                    // Center Carbon
+                    ctx.fillStyle = '#1e293b';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 8, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Hydrogens
+                    ctx.fillStyle = '#f8fafc';
+                    for (let pos of bondPositions) {
+                        ctx.beginPath();
+                        ctx.arc(pos[0], pos[1], 4.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+                ctx.restore();
+            }
+        }
+
+        // Photon representation
+        class Photon {
+            constructor(x, y, vy, power) {
+                this.x = x;
+                this.y = y;
+                this.vy = vy; // moving upwards from earth
+                this.power = power;
+                this.active = true;
+                this.size = 3.5;
+            }
+
+            update(speedFactor) {
+                this.y += this.vy * speedFactor;
+                if (this.y < -10) {
+                    this.active = false;
+                }
+            }
+
+            draw(ctx) {
+                ctx.fillStyle = '#f43f5e';
+                ctx.shadowColor = '#f43f5e';
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0; // reset
+            }
+        }
+
+        // Simulation objects storage
+        let molecules = [];
+        let photons = [];
+        let photonSpawnTimer = 0;
+
+        // Initialize molecules inside the visualizer boundary based on Concentration control
+        function initGasMolecules() {
+            molecules = [];
+            photons = [];
+            const particleCount = Math.floor(config.concentration * 0.8 * config.volume);
+            const w = canvas.width;
+            const h = canvas.height;
+
+            for (let i = 0; i < particleCount; i++) {
+                const x = 30 + Math.random() * (w - 60);
+                const y = 30 + Math.random() * (h - 100); // keep upper section of chamber
+                molecules.push(new Particle(x, y, selectedGas));
+            }
+        }
+
+        // Setup real-time charting
+        const chartCtx = document.getElementById('chart-temp-history').getContext('2d');
+        let tempChart = new Chart(chartCtx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    {
+                        label: '이산화탄소 (CO₂) 측정한 데이터',
+                        data: [],
+                        borderColor: '#6366f1',
+                        backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        borderWidth: 2.5,
+                        pointRadius: 1
+                    },
+                    {
+                        label: '메테인 (CH₄) 측정한 데이터',
+                        data: [],
+                        borderColor: '#f43f5e',
+                        backgroundColor: 'rgba(244, 63, 94, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        borderWidth: 2.5,
+                        pointRadius: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(51, 65, 85, 0.3)' },
+                        ticks: { color: '#94a3b8', font: { size: 10 } },
+                        title: { display: true, text: '시간 (초)', color: '#94a3b8' }
+                    },
+                    y: {
+                        grid: { color: 'rgba(51, 65, 85, 0.3)' },
+                        ticks: { color: '#94a3b8', font: { size: 10 } },
+                        title: { display: true, text: '온도 상승량 (ΔT, ℃)', color: '#94a3b8' }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        labels: { color: '#f8fafc', font: { size: 11 } }
+                    }
+                }
+            }
+        });
+
+        // Add real-time data point to chart
+        function addChartData(time, value, gasType) {
+            const roundedTime = time.toFixed(1);
+            
+            // Generate steps for labels if missing
+            if (!tempChart.data.labels.includes(roundedTime)) {
+                tempChart.data.labels.push(roundedTime);
+            }
+
+            const labelIndex = tempChart.data.labels.indexOf(roundedTime);
+
+            if (gasType === 'CO2') {
+                tempChart.data.datasets[0].data[labelIndex] = parseFloat(value.toFixed(2));
+            } else {
+                tempChart.data.datasets[1].data[labelIndex] = parseFloat(value.toFixed(2));
+            }
+            tempChart.update('none'); // Update without full animation for performance
+        }
+
+        function clearGraph() {
+            tempChart.data.labels = [];
+            tempChart.data.datasets[0].data = [];
+            tempChart.data.datasets[1].data = [];
+            tempChart.update();
+        }
+
+        // Selecting a gas (Independent Variable change)
+        function selectGas(gas) {
+            if (selectedGas === gas) return;
+
+            // Save old state if we want, but basically switch
+            selectedGas = gas;
+            
+            // Toggle buttons look
+            const btnCO2 = document.getElementById('btn-co2');
+            const btnCH4 = document.getElementById('btn-ch4');
+
+            if (gas === 'CO2') {
+                btnCO2.className = "py-3 px-4 rounded-xl border-2 border-indigo-500 bg-indigo-600/20 text-white font-medium flex flex-col items-center gap-1 transition-all hover:bg-indigo-600/30";
+                btnCH4.className = "py-3 px-4 rounded-xl border-2 border-slate-700 bg-slate-800 text-slate-400 font-medium flex flex-col items-center gap-1 transition-all hover:bg-slate-700/50";
+                currentGasBadge.textContent = "현재 선택: CO₂";
+            } else {
+                btnCH4.className = "py-3 px-4 rounded-xl border-2 border-rose-500 bg-rose-600/20 text-white font-medium flex flex-col items-center gap-1 transition-all hover:bg-rose-600/30";
+                btnCO2.className = "py-3 px-4 rounded-xl border-2 border-slate-700 bg-slate-800 text-slate-400 font-medium flex flex-col items-center gap-1 transition-all hover:bg-slate-700/50";
+                currentGasBadge.textContent = "현재 선택: CH₄";
+            }
+
+            // Update UI descriptions
+            moleculeTitle.textContent = gasParams[gas].name;
+            moleculeDesc.textContent = gasParams[gas].desc;
+            moleculeGwp.textContent = gasParams[gas].gwp;
+
+            // Reset current simulation run values but keep the history
+            resetStateOnly();
+            initGasMolecules();
+        }
+
+        // Set state values without clearing everything
+        function resetStateOnly() {
+            simTime = 0.0;
+            temperature = 15.0;
+            totalHeatAbsorbed = 0.0;
+            photons = [];
+            
+            simTimer.textContent = "시간: 0.0s";
+            dataAbsorption.textContent = "0 %";
+            barAbsorption.style.width = "0%";
+            dataHeat.textContent = "0.00 J";
+            barHeat.style.width = "0%";
+            dataTemp.textContent = "0.00 ℃";
+            currentAbsTemp.textContent = "현재 온도: 15.00 ℃";
+        }
+
+        // Complete restart of simulation parameters
+        function resetSimulation() {
+            isRunning = false;
+            cancelAnimationFrame(animationFrameId);
+
+            iconPlay.className = "fa-solid fa-play";
+            textPlay.textContent = "실험 시작";
+            btnPlayPause.className = "flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/30 transition-all";
+
+            resetStateOnly();
+            initGasMolecules();
+            clearGraph();
+        }
+
+        function toggleSimulation() {
+            if (isRunning) {
+                // Pause
+                isRunning = false;
+                cancelAnimationFrame(animationFrameId);
+                iconPlay.className = "fa-solid fa-play";
+                textPlay.textContent = "실험 계속";
+                btnPlayPause.className = "flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/30 transition-all";
+            } else {
+                // Play
+                isRunning = true;
+                iconPlay.className = "fa-solid fa-pause";
+                textPlay.textContent = "실험 일시중지";
+                btnPlayPause.className = "flex-1 bg-amber-600 hover:bg-amber-500 text-white font-medium py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-amber-900/30 transition-all";
+                lastTimestamp = performance.now();
+                animationFrameId = requestAnimationFrame(loop);
+            }
+        }
+
+        // Hook up sliders inputs
+        const inputConcentration = document.getElementById('input-concentration');
+        const inputVolume = document.getElementById('input-volume');
+        const inputPressure = document.getElementById('input-pressure');
+        const inputIR = document.getElementById('input-ir');
+
+        const valConcentration = document.getElementById('val-concentration');
+        const valVolume = document.getElementById('val-volume');
+        const valPressure = document.getElementById('val-pressure');
+        const valIR = document.getElementById('val-ir');
+
+        function updateSliderValues() {
+            config.concentration = parseInt(inputConcentration.value);
+            config.volume = parseFloat(inputVolume.value);
+            config.pressure = parseFloat(inputPressure.value);
+            config.irIntensity = parseInt(inputIR.value);
+
+            valConcentration.textContent = config.concentration + " %";
+            valVolume.textContent = config.volume.toFixed(1) + " L";
+            valPressure.textContent = config.pressure.toFixed(1) + " atm";
+            valIR.textContent = config.irIntensity + " mW/cm²";
+
+            // If changes occur dynamically, update gas molecules count
+            if (!isRunning) {
+                initGasMolecules();
+            }
+        }
+
+        // Attach listeners to control changes
+        [inputConcentration, inputVolume, inputPressure, inputIR].forEach(input => {
+            input.addEventListener('input', updateSliderValues);
+        });
+
+        // Core Physics loop
+        function loop(timestamp) {
+            if (!isRunning) return;
+
+            const dt = (timestamp - lastTimestamp) / 1000;
+            lastTimestamp = timestamp;
+
+            // Limit maximum step frame to avoid extreme leaps
+            const step = Math.min(dt, 0.1);
+            simTime += step;
+
+            // 1. Time display
+            simTimer.textContent = `시간: ${simTime.toFixed(1)}s`;
+
+            const activeParams = gasParams[selectedGas];
+
+            // 2. Physics & Particle Simulation calculations
+            const absorptionChance = activeParams.absorptivityFactor * (config.concentration / 100) * (config.pressure / 1.0);
+            
+            // Real-time absorption rate display (Normalized for UI visual representation)
+            const simulatedAbsorptionRate = Math.min(98, Math.round(absorptionChance * 145));
+            dataAbsorption.textContent = `${simulatedAbsorptionRate} %`;
+            barAbsorption.style.width = `${simulatedAbsorptionRate}%`;
+
+            // Draw Background and chamber boundary
+            ctx.fillStyle = '#020617';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Simulated Earth surface heat source (bottom area)
+            let surfaceHeatGrad = ctx.createLinearGradient(0, canvas.height - 20, 0, canvas.height);
+            surfaceHeatGrad.addColorStop(0, 'rgba(239, 68, 68, 0.0)');
+            surfaceHeatGrad.addColorStop(1, 'rgba(239, 68, 68, 0.35)');
+            ctx.fillStyle = surfaceHeatGrad;
+            ctx.fillRect(0, canvas.height - 20, canvas.width, 20);
+
+            // Spawn infrared photons at rate corresponding to IR intensity
+            photonSpawnTimer += step;
+            const spawnInterval = 0.5 / (config.irIntensity / 50); // frequency based on controlled intensity
+            if (photonSpawnTimer >= spawnInterval) {
+                photonSpawnTimer = 0;
+                // Generate photon at bottom
+                const countToSpawn = Math.max(1, Math.floor(config.irIntensity / 35));
+                for(let k = 0; k < countToSpawn; k++) {
+                    const x = 10 + Math.random() * (canvas.width - 20);
+                    const y = canvas.height - 5;
+                    const vy = -(2 + Math.random() * 3); // upward velocity
+                    photons.push(new Photon(x, y, vy, 1.0));
+                }
+            }
+
+            // Update & Render molecules
+            for (let mol of molecules) {
+                mol.update(canvas.width, canvas.height, 1.0);
+                mol.draw(ctx);
+            }
+
+            // Heat conversion tracker for this frame
+            let heatAbsorbedThisFrame = 0;
+
+            // Process photon-molecule collision and propagation
+            for (let p of photons) {
+                p.update(1.0);
+                p.draw(ctx);
+
+                // Collision detection
+                for (let mol of molecules) {
+                    // Check if close enough for chemical capture
+                    const dx = p.x - mol.x;
+                    const dy = p.y - mol.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < 25 && p.active) {
+                        // Roll dice based on molecule absorption capacity
+                        if (Math.random() < absorptionChance) {
+                            p.active = false; // Photon absorbed!
+                            mol.absorbPhoton(); // Molecular excitation (Vibrates!)
+                            
+                            // Calculate physical heat energy absorbed (Joules)
+                            // Proportional to infrared intensity, pressure and gas efficiency
+                            const energyPerPhoton = 0.15 * (config.irIntensity / 100) * activeParams.heatingEfficiency;
+                            heatAbsorbedThisFrame += energyPerPhoton;
+                        }
+                    }
+                }
+            }
+
+            // Clean up inactive photons
+            photons = photons.filter(p => p.active);
+
+            // Compute cumulative heat absorbed (Greenhouse index)
+            // Relates to concentration, gas type, and IR intensity
+            totalHeatAbsorbed += heatAbsorbedThisFrame * (1 / config.volume);
+            dataHeat.textContent = `${totalHeatAbsorbed.toFixed(2)} J`;
+            
+            // Normalize heat index limit for bar drawing (maxing visual index around 150J)
+            const heatBarPercent = Math.min(100, (totalHeatAbsorbed / 150) * 100);
+            barHeat.style.width = `${heatBarPercent}%`;
+
+            // Calculate Temperature Rise (ΔT) using simple thermal physics approximation
+            // ΔT = Q / (C_v * n)
+            // CO2 has a lower temp raise factor, Methane causes rapid temperature leaps
+            const dT = totalHeatAbsorbed * 0.45; 
+            const finalTempAbsVal = 15.0 + dT;
+
+            dataTemp.textContent = `+${dT.toFixed(2)} ℃`;
+            currentAbsTemp.textContent = `현재 온도: ${finalTempAbsVal.toFixed(2)} ℃`;
+
+            // Push values directly to chart dynamically
+            addChartData(simTime, dT, selectedGas);
+
+            // Loop back
+            animationFrameId = requestAnimationFrame(loop);
+        }
+
+        // Initialize at the beginning
+        updateSliderValues();
+        initGasMolecules();
+    </script>
+</body>
+</html>
